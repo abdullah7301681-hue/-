@@ -51,19 +51,37 @@ export function WhyChooseUsSection() {
             </div>
           </div>
 
-          {/* Precision Hardware Visual & Ownership Policy Column */}
+          {/* Official Emblem, Precision Visual & Ownership Policy Column */}
           <div className="flex flex-col gap-6 lg:col-span-5">
-            <div className="relative flex-1 min-h-[280px] overflow-hidden rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)]">
+            {/* Official Center Identity Strip */}
+            <div className="flex items-center gap-4 rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)] p-5">
+              <img
+                src={MEDIA_ASSETS.officialLogo}
+                alt="شعار مركز الشرق للإكترونيات الرسمي"
+                className="h-16 w-16 shrink-0 rounded-full border-2 border-[var(--border-strong)] bg-[#141414] object-cover shadow-md"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[var(--accent-text)]">الهوية الرسمية للمركز</p>
+                <h3 className="mt-0.5 text-base font-extrabold text-[var(--text-primary)]">
+                  {CENTER_INFO.brandName}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {CENTER_INFO.programmerTitle} · {CENTER_INFO.location}
+                </p>
+              </div>
+            </div>
+
+            <div className="relative flex-1 min-h-[260px] overflow-hidden rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)]">
               {!imageError ? (
                 <img
                   src={MEDIA_ASSETS.precisionDiagnostics}
-                  alt="مجهر فحص الدوائر الإلكترونية الدقيقة ومعالجات الهواتف الذكية في مركز الشرق"
+                  alt="مجهر فحص الدوائر الإلكترونية الدقيقة ومعالجات الهواتف الذكية في مركز الشرق للإكترونيات"
                   referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}
                   className="h-full w-full object-cover lg:h-full"
                 />
               ) : (
-                <div className="flex h-full min-h-[300px] flex-col items-center justify-center bg-[var(--bg-surface)] p-8 text-center">
+                <div className="flex h-full min-h-[280px] flex-col items-center justify-center bg-[var(--bg-surface)] p-8 text-center">
                   <Cpu className="h-12 w-12 text-[var(--accent-text)]" aria-hidden="true" />
                   <p className="mt-4 text-base font-bold text-[var(--text-primary)]">
                     تشخيص دقيق لمكونات الهاتف
@@ -78,7 +96,7 @@ export function WhyChooseUsSection() {
               <div className="absolute inset-x-0 bottom-0 px-5 py-4">
                 <p className="text-sm font-semibold text-white">فحص وتشخيص بمعايير هندسية</p>
                 <p className="mt-0.5 text-xs text-slate-200">
-                  أجهزة فحص دقيقة وأدوات برمجية حديثة لخدمة مختلف الموديلات
+                  برمجة، تعريب، فك شفرات، وتفعيل شبكات 3G &amp; 4G لمختلف الموديلات
                 </p>
               </div>
             </div>

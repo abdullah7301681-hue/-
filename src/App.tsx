@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { AnnouncementsSection } from './components/AnnouncementsSection';
 import { ServicesSection } from './components/ServicesSection';
 import { BrandsSection } from './components/BrandsSection';
 import { WhyChooseUsSection } from './components/WhyChooseUsSection';
@@ -73,6 +74,10 @@ export default function App() {
           onRequestService={scrollToContactForm}
           currentTheme={theme}
           onChangeTheme={setTheme}
+        />
+        <AnnouncementsSection
+          onSelectService={handleSelectService}
+          onRequestService={scrollToContactForm}
         />
         <ServicesSection onSelectService={handleSelectService} />
         <BrandsSection

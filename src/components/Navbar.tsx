@@ -53,7 +53,7 @@ export function Navbar({
         {/* Zone 2: 5 Concise Single-Line Navigation Links */}
         <nav
           aria-label="التنقل الرئيسي"
-          className="hidden lg:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]"
+          className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-medium text-[var(--text-secondary)]"
         >
           {NAV_LINKS.map((link) => (
             <a

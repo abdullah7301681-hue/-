@@ -20,23 +20,23 @@ html[data-theme="royal-navy-gold"] {
   --bg-surface-hover: #142038;
   --bg-input: #080e1c;
   --bg-footer: #040811;
-  --bg-hero-glow: rgba(212, 175, 55, 0.12);
-  --bg-secondary-glow: rgba(37, 99, 235, 0.1);
+  --bg-hero-glow: rgba(229, 169, 59, 0.14);
+  --bg-secondary-glow: rgba(29, 78, 216, 0.14);
 
   --border-subtle: rgba(248, 250, 252, 0.1);
-  --border-accent: rgba(212, 175, 55, 0.34);
-  --border-strong: rgba(212, 175, 55, 0.58);
+  --border-accent: rgba(229, 169, 59, 0.36);
+  --border-strong: rgba(229, 169, 59, 0.62);
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
 
-  --accent-primary: #d4af37;
-  --accent-primary-hover: #e3c258;
+  --accent-primary: #e0a82e;
+  --accent-primary-hover: #ecc052;
   --accent-on-primary: #070b14;
-  --accent-text: #e8c766;
-  --accent-soft-bg: rgba(212, 175, 55, 0.14);
-  --accent-ring: rgba(212, 175, 55, 0.45);
+  --accent-text: #f0be4f;
+  --accent-soft-bg: rgba(224, 168, 46, 0.14);
+  --accent-ring: rgba(224, 168, 46, 0.48);
 
   --btn-secondary-bg: rgba(255, 255, 255, 0.04);
   --btn-secondary-hover: rgba(255, 255, 255, 0.09);
@@ -45,7 +45,7 @@ html[data-theme="royal-navy-gold"] {
   --status-error-bg: rgba(244, 63, 94, 0.12);
   --status-success: #34d399;
   --status-success-bg: rgba(16, 185, 129, 0.14);
-  --status-info-bg: rgba(212, 175, 55, 0.1);
+  --status-info-bg: rgba(224, 168, 46, 0.1);
 }
 
 html[data-theme="luxury-emerald"] {

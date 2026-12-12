@@ -133,11 +133,23 @@ export function HeroSection({
 
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 via-black/45 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/45 to-transparent"
               />
-              <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-xs text-slate-100">
-                <span className="font-semibold">مختبر برمجة وصيانة متكامل</span>
-                <span className="text-slate-200">{CENTER_INFO.location}</span>
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-5 py-4 text-xs text-slate-100">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={MEDIA_ASSETS.officialLogo}
+                    alt="الشعار الرسمي لمركز الشرق للإكترونيات"
+                    className="h-11 w-11 shrink-0 rounded-full border border-[var(--border-strong)] bg-[#141414] object-cover shadow-lg"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-white">{CENTER_INFO.brandName}</p>
+                    <p className="truncate text-slate-200">{CENTER_INFO.location}</p>
+                  </div>
+                </div>
+                <span className="hidden sm:inline font-semibold text-amber-300 shrink-0">
+                  3G · 4G · Android
+                </span>
               </div>
             </div>
           </div>
