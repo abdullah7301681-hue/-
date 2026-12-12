@@ -27,10 +27,10 @@ export function BrandLogo({ size = 'md', showWordmark = true }: BrandLogoProps) 
           width="42"
           height="42"
           rx="10"
-          fill="#0B1120"
-          stroke="#2563EB"
-          strokeOpacity="0.55"
-          strokeWidth="1.25"
+          fill="var(--bg-surface)"
+          stroke="var(--accent-primary)"
+          strokeOpacity="0.6"
+          strokeWidth="1.35"
         />
         {/* Smartphone chassis */}
         <rect
@@ -39,7 +39,7 @@ export function BrandLogo({ size = 'md', showWordmark = true }: BrandLogoProps) 
           width="17"
           height="27"
           rx="3.5"
-          stroke="#F8FAFC"
+          stroke="var(--text-primary)"
           strokeWidth="1.75"
         />
         {/* Top speaker bar */}
@@ -48,14 +48,14 @@ export function BrandLogo({ size = 'md', showWordmark = true }: BrandLogoProps) 
           y1="12"
           x2="24.5"
           y2="12"
-          stroke="#94A3B8"
+          stroke="var(--text-muted)"
           strokeWidth="1.5"
           strokeLinecap="round"
         />
-        {/* Electronic circuit traces radiating from smartphone core */}
+        {/* Electronic circuit traces */}
         <path
           d="M13.5 16H9.5L7.5 14M13.5 28H9L7.5 29.5M30.5 16H34.5L36.5 14M30.5 28H35L36.5 29.5"
-          stroke="#3B82F6"
+          stroke="var(--accent-text)"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -67,25 +67,26 @@ export function BrandLogo({ size = 'md', showWordmark = true }: BrandLogoProps) 
           width="7"
           height="7"
           rx="1.5"
-          fill="#2563EB"
-          fillOpacity="0.25"
-          stroke="#60A5FA"
+          fill="var(--accent-soft-bg)"
+          stroke="var(--accent-text)"
           strokeWidth="1.4"
         />
         <path
           d="M22 15.5V18.5M22 25.5V28.5M15.5 22H18.5M25.5 22H28.5"
-          stroke="#60A5FA"
+          stroke="var(--accent-text)"
           strokeWidth="1.4"
           strokeLinecap="round"
         />
         {/* Circuit nodes */}
-        <circle cx="7.5" cy="14" r="1.4" fill="#60A5FA" />
-        <circle cx="7.5" cy="29.5" r="1.4" fill="#60A5FA" />
-        <circle cx="36.5" cy="14" r="1.4" fill="#60A5FA" />
-        <circle cx="36.5" cy="29.5" r="1.4" fill="#60A5FA" />
+        <circle cx="7.5" cy="14" r="1.45" fill="var(--accent-text)" />
+        <circle cx="7.5" cy="29.5" r="1.45" fill="var(--accent-text)" />
+        <circle cx="36.5" cy="14" r="1.45" fill="var(--accent-text)" />
+        <circle cx="36.5" cy="29.5" r="1.45" fill="var(--accent-text)" />
       </svg>
       {showWordmark && (
-        <span className={`${textClass} font-[var(--font-display)] tracking-tight text-white`}>
+        <span
+          className={`${textClass} font-[var(--font-display)] tracking-tight text-[var(--text-primary)]`}
+        >
           مركز الشرق
         </span>
       )}

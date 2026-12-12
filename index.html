@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="royal-navy-gold">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>مركز الشرق لصيانة وبرمجة الهواتف الذكية | الحديدة – باجل</title>
     <meta
       name="description"
-      content="مركز الشرق لصيانة وبرمجة الهواتف الذكية بإشراف المبرمج عبدالله الشرقي في الحديدة – باجل. نقدم برمجة Android، خدمات FRP، تفليش السوفت وير، معالجة Bootloop، وصيانة Samsung وXiaomi وHuawei وOPPO."
+      content="مركز الشرق لصيانة وبرمجة الهواتف الذكية بإشراف المبرمج عبدالله الشرقي في الحديدة – باجل. حلول تقنية متطورة في برمجة Android وتفليش السوفت وير ومعالجة Bootloop وصيانة مختلف الموديلات."
     />
     <meta
       name="keywords"
@@ -14,25 +14,56 @@
     />
     <meta name="author" content="مركز الشرق - المبرمج عبدالله الشرقي" />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#06080D" />
+    <link rel="canonical" href="https://abdullah7301681-hue.github.io/-/" />
+
+    <!-- PWA & Mobile App Metadata -->
+    <meta name="theme-color" content="#060B16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="مركز الشرق" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 
     <!-- OpenGraph -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ar_YE" />
+    <meta property="og:url" content="https://abdullah7301681-hue.github.io/-/" />
     <meta property="og:site_name" content="مركز الشرق لصيانة وبرمجة الهواتف الذكية" />
     <meta property="og:title" content="مركز الشرق... خبرة في صيانة وبرمجة الهواتف الذكية" />
     <meta
       property="og:description"
       content="نقدم حلولاً تقنية متطورة في صيانة وبرمجة الهواتف، ودعماً فنياً متخصصاً لمختلف الموديلات، بأحدث الأدوات والتقنيات في الحديدة – باجل."
     />
+    <meta property="og:image" content="https://abdullah7301681-hue.github.io/-/pwa-512x512.png" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="مركز الشرق لصيانة وبرمجة الهواتف الذكية" />
     <meta
       name="twitter:description"
-      content="حلول تقنية متطورة في برمجة Android، خدمات FRP، تفليش السوفت وير، ومعالجة أعطال الهواتف الذكية بإشراف المبرمج عبدالله الشرقي."
+      content="حلول تقنية متطورة في برمجة Android وتفليش السوفت وير ومعالجة أعطال الهواتف الذكية بإشراف المبرمج عبدالله الشرقي."
     />
+    <meta name="twitter:image" content="https://abdullah7301681-hue.github.io/-/pwa-512x512.png" />
+
+    <!-- Prevent theme flicker before hydration -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('markaz_alsharq_theme');
+          var valid = ['royal-navy-gold', 'luxury-emerald', 'calm-light'];
+          var theme = valid.indexOf(saved) !== -1 ? saved : 'royal-navy-gold';
+          document.documentElement.setAttribute('data-theme', theme);
+          var colors = {
+            'royal-navy-gold': '#060B16',
+            'luxury-emerald': '#04110D',
+            'calm-light': '#F6F7FA',
+          };
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', colors[theme]);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Arabic & Monospace Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -49,6 +80,7 @@
         "@type": "MobilePhoneRepair",
         "name": "مركز الشرق لصيانة وبرمجة الهواتف الذكية",
         "alternateName": "مركز الشرق",
+        "url": "https://abdullah7301681-hue.github.io/-/",
         "description": "نقدم حلولاً تقنية متطورة في صيانة وبرمجة الهواتف الذكية ودعماً فنياً متخصصاً لمختلف الموديلات بأحدث الأدوات والتقنيات.",
         "telephone": "+967730161681",
         "founder": {
@@ -85,7 +117,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#06080D] text-[#F8FAFC] antialiased selection:bg-[#2563EB] selection:text-white">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

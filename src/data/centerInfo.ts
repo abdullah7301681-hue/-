@@ -43,14 +43,19 @@ export const NAV_LINKS: NavLinkItem[] = [
   { id: 'contact', label: 'تواصل معنا', href: '#contact' },
 ];
 
+export const FOOTER_EXTRA_LINKS: NavLinkItem[] = [
+  ...NAV_LINKS,
+  { id: 'faq', label: 'الأسئلة الشائعة', href: '#faq' },
+];
+
 export const SUPPORTED_BRANDS: BrandItem[] = [
-  { id: 'samsung', name: 'Samsung', arabicLabel: 'سامسونج', specialty: 'تفليش Odin وخدمات FRP والشبكة' },
-  { id: 'xiaomi', name: 'Xiaomi', arabicLabel: 'شاومي', specialty: 'أنظمة HyperOS وMIUI وبوتلودر' },
+  { id: 'samsung', name: 'Samsung', arabicLabel: 'سامسونج', specialty: 'تفليش الأنظمة الرسمية وخدمات FRP والشبكة' },
+  { id: 'xiaomi', name: 'Xiaomi', arabicLabel: 'شاومي', specialty: 'أنظمة HyperOS وMIUI وصيانة البرمجة' },
   { id: 'redmi', name: 'Redmi', arabicLabel: 'ريدمي', specialty: 'معالجة الإقلاع والتحديثات الرسمية' },
   { id: 'poco', name: 'POCO', arabicLabel: 'بوكو', specialty: 'برمجة Fastboot وحلول النظام' },
   { id: 'huawei', name: 'Huawei', arabicLabel: 'هواوي', specialty: 'أنظمة HarmonyOS وEMUI والبرمجة' },
-  { id: 'oppo', name: 'OPPO', arabicLabel: 'أوبو', specialty: 'سوفت وير ColorOS وفك الأقفال النظامية' },
-  { id: 'vivo', name: 'Vivo', arabicLabel: 'فيفو', specialty: 'تفليش Funtouch وحلول الحماية' },
+  { id: 'oppo', name: 'OPPO', arabicLabel: 'أوبو', specialty: 'سوفت وير ColorOS وحلول الحماية النظامية' },
+  { id: 'vivo', name: 'Vivo', arabicLabel: 'فيفو', specialty: 'تفليش Funtouch وحلول النظام' },
   { id: 'realme', name: 'Realme', arabicLabel: 'ريلمي', specialty: 'إصلاح النظام وتحديثات السوفت وير' },
   { id: 'motorola', name: 'Motorola', arabicLabel: 'موتورولا', specialty: 'خدمات ADB وFastboot والشبكة' },
   { id: 'tecno', name: 'Tecno', arabicLabel: 'تكنو', specialty: 'برمجة معالجات MTK وSPD والصيانة' },
@@ -69,30 +74,24 @@ export const WHY_CHOOSE_US: AdvantageItem[] = [
     index: '02',
     title: 'أدوات برمجية حديثة',
     description:
-      'اعتماد أحدث البوكسات والدونجلات والبرمجيات المعتمدة لضمان تنفيذ آمن ومتوافق مع أحدث تحديثات الحماية والأنظمة.',
+      'اعتماد أدوات تشخيص وبرمجة متقدمة لضمان تنفيذ آمن ومتوافق مع مواصفات كل طراز وإصدار نظام.',
   },
   {
     index: '03',
     title: 'سرعة في إنجاز الخدمات',
     description:
-      'إجراءات فحص وبرمجة منظمة تتيح تسليم الجهاز في أقل وقت ممكن دون الإخلال بدقة الفحص واستقرار النظام.',
+      'إجراءات فحص وبرمجة منظمة تساعد على معالجة العطل بكفاءة دون الإخلال بدقة الفحص واستقرار النظام.',
   },
   {
     index: '04',
     title: 'اهتمام بجودة العمل',
     description:
-      'اختبار شامل لوظائف الجهاز والشبكة والإقلاع بعد كل عملية صيانة أو تفليش للتأكد من كفاءة الأداء التامة.',
+      'اختبار شامل لوظائف الجهاز والشبكة والإقلاع بعد كل عملية صيانة أو تفليش للتأكد من كفاءة التشغيل.',
   },
   {
     index: '05',
     title: 'دعم فني ومتابعة العملاء',
     description:
-      'تواصل مباشر ومستمر مع المبرمج عبدالله الشرقي للإجابة عن استفساراتك وتقديم الإرشادات الفنية بعد الخدمة.',
+      'تواصل مباشر مع المبرمج عبدالله الشرقي للإجابة عن استفساراتك وتقديم الإرشادات الفنية المناسبة لحالة جهازك.',
   },
 ];
-
-export const MEDIA_ASSETS = {
-  heroLab: '/src/assets/images/hero_tech_lab_1797083060090.jpg',
-  precisionDiagnostics: '/src/assets/images/about_precision_diagnostics_1797083059627.jpg',
-  flashingStation: '/src/assets/images/software_flashing_station_1797083059864.jpg',
-} as const;

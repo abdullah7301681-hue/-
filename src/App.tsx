@@ -1,16 +1,38 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ServicesSection } from './components/ServicesSection';
 import { BrandsSection } from './components/BrandsSection';
 import { WhyChooseUsSection } from './components/WhyChooseUsSection';
-import { ContactSection } from './components/ContactSection';
+import { FaqSection } from './components/FaqSection';
+import { ContactSection, type SelectionToken } from './components/ContactSection';
 import { Footer } from './components/Footer';
+import { FloatingUtilities } from './components/FloatingUtilities';
+import {
+  applyThemeToDocument,
+  getSavedTheme,
+  saveTheme,
+  type ThemeId,
+} from './utils/theme';
 
 export default function App() {
-  const [selectedService, setSelectedService] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState('');
+  const [theme, setTheme] = useState<ThemeId>(() =>
+    getSavedTheme(typeof window !== 'undefined' ? window.localStorage : null)
+  );
+  const [selectedServiceToken, setSelectedServiceToken] = useState<SelectionToken>({
+    value: '',
+    seq: 0,
+  });
+  const [selectedBrandToken, setSelectedBrandToken] = useState<SelectionToken>({
+    value: '',
+    seq: 0,
+  });
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    saveTheme(theme, typeof window !== 'undefined' ? window.localStorage : null);
+  }, [theme]);
 
   const scrollToContactForm = useCallback(() => {
     const contactEl = document.getElementById('contact');
@@ -24,7 +46,7 @@ export default function App() {
 
   const handleSelectService = useCallback(
     (serviceTitle: string) => {
-      setSelectedService(serviceTitle);
+      setSelectedServiceToken((prev) => ({ value: serviceTitle, seq: prev.seq + 1 }));
       scrollToContactForm();
     },
     [scrollToContactForm]
@@ -32,29 +54,42 @@ export default function App() {
 
   const handleSelectBrand = useCallback(
     (brandName: string) => {
-      setSelectedBrand(brandName);
+      setSelectedBrandToken((prev) => ({ value: brandName, seq: prev.seq + 1 }));
       scrollToContactForm();
     },
     [scrollToContactForm]
   );
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
-      <Navbar onRequestService={scrollToContactForm} />
+    <div dir="rtl" className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <Navbar
+        onRequestService={scrollToContactForm}
+        currentTheme={theme}
+        onChangeTheme={setTheme}
+      />
 
       <main>
-        <HeroSection onRequestService={scrollToContactForm} />
+        <HeroSection
+          onRequestService={scrollToContactForm}
+          currentTheme={theme}
+          onChangeTheme={setTheme}
+        />
         <ServicesSection onSelectService={handleSelectService} />
-        <BrandsSection selectedBrand={selectedBrand} onSelectBrand={handleSelectBrand} />
+        <BrandsSection
+          selectedBrand={selectedBrandToken.value}
+          onSelectBrand={handleSelectBrand}
+        />
         <WhyChooseUsSection />
+        <FaqSection />
         <ContactSection
-          preselectedService={selectedService}
-          preselectedBrand={selectedBrand}
+          selectedServiceToken={selectedServiceToken}
+          selectedBrandToken={selectedBrandToken}
           nameInputRef={nameInputRef}
         />
       </main>
 
       <Footer />
+      <FloatingUtilities />
     </div>
   );
 }

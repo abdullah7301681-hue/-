@@ -8,6 +8,7 @@ export interface ServiceRequestInput {
   deviceModel: string;
   serviceTitle: string;
   notes: string;
+  ownershipConfirmed: boolean;
 }
 
 export interface ValidationErrors {
@@ -16,6 +17,7 @@ export interface ValidationErrors {
   brand?: string;
   deviceModel?: string;
   serviceTitle?: string;
+  ownershipConfirmed?: string;
 }
 
 export interface ValidationResult {
@@ -23,11 +25,21 @@ export interface ValidationResult {
   errors: ValidationErrors;
 }
 
-export interface SubmittedOrder extends ServiceRequestInput {
+export interface PreparedOrder extends ServiceRequestInput {
   referenceId: string;
   createdAtLabel: string;
   whatsappUrl: string;
   summaryText: string;
+  isSecurityService: boolean;
+}
+
+const SECURITY_SERVICE_TITLES = new Set([
+  'خدمات FRP',
+  'فك قفل الشاشة وفق الصلاحيات القانونية',
+]);
+
+export function requiresOwnershipConfirmation(serviceTitle: string): boolean {
+  return SECURITY_SERVICE_TITLES.has(serviceTitle.trim());
 }
 
 /**
@@ -84,6 +96,11 @@ export function validateServiceRequest(input: ServiceRequestInput): ValidationRe
     errors.serviceTitle = 'يرجى اختيار الخدمة المطلوبة.';
   }
 
+  if (requiresOwnershipConfirmation(input.serviceTitle) && !input.ownershipConfirmed) {
+    errors.ownershipConfirmed =
+      'لخدمات الحماية وفك القفل، يرجى الإقرار بأن الهاتف مملوك لك أو لديك تفويض قانوني بشأنه.';
+  }
+
   return {
     valid: Object.keys(errors).length === 0,
     errors,
@@ -115,6 +132,7 @@ export function filterServices(
       service.description,
       service.categoryLabel,
       service.scope,
+      service.details.whenNeeded,
     ]
       .join(' ')
       .toLowerCase();
@@ -124,7 +142,7 @@ export function filterServices(
 }
 
 /**
- * Generates a readable order reference code using timestamp or optional seed.
+ * Generates a readable local reference code for the prepared WhatsApp message.
  */
 export function generateOrderRef(seedTimestamp: number = Date.now()): string {
   const suffix = String(Math.abs(seedTimestamp) % 100000).padStart(5, '0');
@@ -132,7 +150,7 @@ export function generateOrderRef(seedTimestamp: number = Date.now()): string {
 }
 
 /**
- * Builds the Arabic plain-text order summary for WhatsApp or clipboard copy.
+ * Builds the Arabic plain-text order summary for user review before opening WhatsApp.
  */
 export function formatOrderSummary(
   input: ServiceRequestInput,
@@ -140,14 +158,18 @@ export function formatOrderSummary(
 ): string {
   const lines = [
     `السلام عليكم ورحمة الله،`,
-    `طلب خدمة جديد عبر موقع ${CENTER_INFO.brandName}`,
-    `رقم الطلب: ${referenceId}`,
+    `طلب خدمة عبر موقع ${CENTER_INFO.brandName}`,
+    `مرجع الرسالة: ${referenceId}`,
     `الاسم: ${input.customerName.trim()}`,
     `رقم التواصل: ${normalizePhoneDigits(input.phone.trim())}`,
     `الشركة: ${input.brand.trim()}`,
     `الموديل: ${input.deviceModel.trim()}`,
     `الخدمة المطلوبة: ${input.serviceTitle.trim()}`,
   ];
+
+  if (requiresOwnershipConfirmation(input.serviceTitle) && input.ownershipConfirmed) {
+    lines.push('إقرار الملكية: أقر بأن الجهاز مملوك لي أو لدي تفويض قانوني بشأنه.');
+  }
 
   if (input.notes.trim()) {
     lines.push(`تفاصيل العطل: ${input.notes.trim()}`);
@@ -157,7 +179,7 @@ export function formatOrderSummary(
 }
 
 /**
- * Builds a working WhatsApp deep link for a direct inquiry or pre-filled service request.
+ * Builds a working WhatsApp deep link for a direct inquiry or reviewed service request.
  */
 export function buildWhatsAppUrl(message: string): string {
   const encoded = encodeURIComponent(message);
@@ -172,12 +194,12 @@ export function buildDirectWhatsAppUrl(serviceTitle?: string): string {
 }
 
 /**
- * Creates a complete SubmittedOrder object after validation succeeds.
+ * Prepares a reviewable WhatsApp message payload (does not imply remote DB persistence).
  */
-export function createSubmittedOrder(
+export function createPreparedOrder(
   input: ServiceRequestInput,
   now: Date = new Date()
-): SubmittedOrder {
+): PreparedOrder {
   const referenceId = generateOrderRef(now.getTime());
   const summaryText = formatOrderSummary(input, referenceId);
   const whatsappUrl = buildWhatsAppUrl(summaryText);
@@ -196,5 +218,6 @@ export function createSubmittedOrder(
     createdAtLabel: `${hours}:${minutes}`,
     whatsappUrl,
     summaryText,
+    isSecurityService: requiresOwnershipConfirmation(input.serviceTitle),
   };
 }

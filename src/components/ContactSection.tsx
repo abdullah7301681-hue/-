@@ -1,29 +1,42 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Copy,
+  Edit3,
+  ExternalLink,
+  Info,
+  Loader2,
   MapPin,
   MessageCircle,
   Phone,
   RotateCcw,
   Send,
+  ShieldAlert,
   UserCheck,
 } from 'lucide-react';
-import { CENTER_INFO, MEDIA_ASSETS, SUPPORTED_BRANDS } from '../data/centerInfo';
+import { CENTER_INFO, SUPPORTED_BRANDS } from '../data/centerInfo';
+import { MEDIA_ASSETS } from '../data/mediaAssets';
 import { SERVICES } from '../data/services';
 import {
   buildDirectWhatsAppUrl,
-  createSubmittedOrder,
+  createPreparedOrder,
+  requiresOwnershipConfirmation,
   validateServiceRequest,
+  type PreparedOrder,
   type ServiceRequestInput,
-  type SubmittedOrder,
   type ValidationErrors,
 } from '../utils/serviceOrder';
 
+export interface SelectionToken {
+  value: string;
+  seq: number;
+}
+
 interface ContactSectionProps {
-  preselectedService: string;
-  preselectedBrand: string;
+  selectedServiceToken: SelectionToken;
+  selectedBrandToken: SelectionToken;
   nameInputRef: RefObject<HTMLInputElement | null>;
 }
 
@@ -34,95 +47,153 @@ const INITIAL_FORM_STATE: ServiceRequestInput = {
   deviceModel: '',
   serviceTitle: '',
   notes: '',
+  ownershipConfirmed: false,
 };
 
 export function ContactSection({
-  preselectedService,
-  preselectedBrand,
+  selectedServiceToken,
+  selectedBrandToken,
   nameInputRef,
 }: ContactSectionProps) {
   const [formState, setFormState] = useState<ServiceRequestInput>(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState<ValidationErrors>({});
-  const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
-  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [preparedOrder, setPreparedOrder] = useState<PreparedOrder | null>(null);
+  const [whatsappConfirmed, setWhatsappConfirmed] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    target: string;
+    status: 'success' | 'error';
+  } | null>(null);
   const [imageError, setImageError] = useState(false);
 
+  // Uses monotonic sequence tokens so re-selecting the same service/brand always updates the form
   useEffect(() => {
-    if (preselectedService) {
-      setFormState((prev) => ({ ...prev, serviceTitle: preselectedService }));
-      setErrors((prev) => ({ ...prev, serviceTitle: undefined }));
-      setSubmittedOrder(null);
+    if (selectedServiceToken.seq > 0 && selectedServiceToken.value) {
+      setFormState((prev) => ({
+        ...prev,
+        serviceTitle: selectedServiceToken.value,
+        ownershipConfirmed: requiresOwnershipConfirmation(selectedServiceToken.value)
+          ? prev.ownershipConfirmed
+          : false,
+      }));
+      setErrors((prev) => ({
+        ...prev,
+        serviceTitle: undefined,
+        ownershipConfirmed: undefined,
+      }));
+      setPreparedOrder(null);
+      setWhatsappConfirmed(false);
     }
-  }, [preselectedService]);
+  }, [selectedServiceToken]);
 
   useEffect(() => {
-    if (preselectedBrand) {
-      setFormState((prev) => ({ ...prev, brand: preselectedBrand }));
+    if (selectedBrandToken.seq > 0 && selectedBrandToken.value) {
+      setFormState((prev) => ({ ...prev, brand: selectedBrandToken.value }));
       setErrors((prev) => ({ ...prev, brand: undefined }));
-      setSubmittedOrder(null);
+      setPreparedOrder(null);
+      setWhatsappConfirmed(false);
     }
-  }, [preselectedBrand]);
+  }, [selectedBrandToken]);
 
+  const isSecuritySelected = requiresOwnershipConfirmation(formState.serviceTitle);
   const directWhatsAppHref = buildDirectWhatsAppUrl(formState.serviceTitle || undefined);
 
-  const handleFieldChange = (field: keyof ServiceRequestInput, value: string) => {
+  const handleFieldChange = (
+    field: keyof ServiceRequestInput,
+    value: string | boolean
+  ) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
-    if (field !== 'notes' && errors[field]) {
+    if (field !== 'notes' && errors[field as keyof ValidationErrors]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
-  const handleCopyText = async (text: string, key: string) => {
+  const handleCopyText = async (text: string, target: string) => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedTarget(key);
-      window.setTimeout(() => {
-        setCopiedTarget((current) => (current === key ? null : current));
-      }, 2200);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        setCopyFeedback({ target, status: 'success' });
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
     } catch {
-      setCopiedTarget(null);
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        setCopyFeedback({ target, status: ok ? 'success' : 'error' });
+      } catch {
+        setCopyFeedback({ target, status: 'error' });
+      }
     }
+
+    window.setTimeout(() => {
+      setCopyFeedback((current) => (current?.target === target ? null : current));
+    }, 2800);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validation = validateServiceRequest(formState);
+    if (isSubmitting) return;
 
+    const validation = validateServiceRequest(formState);
     if (!validation.valid) {
       setErrors(validation.errors);
       return;
     }
 
     setErrors({});
-    const order = createSubmittedOrder(formState);
-    setSubmittedOrder(order);
+    setIsSubmitting(true);
+    setWhatsappConfirmed(false);
+
+    // Brief visual preparation phase prevents rapid duplicate clicks and shows honest loading state
+    window.setTimeout(() => {
+      const order = createPreparedOrder(formState);
+      setPreparedOrder(order);
+      setIsSubmitting(false);
+    }, 220);
   };
 
-  const handleNewOrder = () => {
-    setSubmittedOrder(null);
+  const handleEditOrder = () => {
+    setPreparedOrder(null);
+    setWhatsappConfirmed(false);
+  };
+
+  const handleResetOrder = () => {
+    setPreparedOrder(null);
+    setWhatsappConfirmed(false);
     setFormState(INITIAL_FORM_STATE);
     setErrors({});
   };
 
   return (
-    <section id="contact" className="border-b border-white/10 bg-[#06080D] py-20 lg:py-28">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+    <section
+      id="contact"
+      className="border-b border-[var(--border-subtle)] bg-[var(--bg-section-alt)] py-20 lg:py-28"
+    >
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-[#60A5FA]">تواصل مباشر وسريع</p>
-          <h2 className="mt-2 text-balance text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
-            تواصل مع مركز الشرق أو اطلب خدمتك الآن
+          <p className="text-sm font-medium text-[var(--accent-text)]">تواصل مباشر وسريع</p>
+          <h2 className="mt-2 text-balance text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
+            تواصل مع مركز الشرق أو جهّز طلب خدمتك
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-300">
-            تواصل معنا مباشرة عبر الاتصال الهاتفي أو واتساب، أو املأ نموذج طلب الخدمة لتجهيز كافة
-            تفاصيل جهازك وإرسالها فوراً إلى المبرمج.
+          <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
+            تواصل معنا مباشرة عبر الاتصال الهاتفي أو واتساب، أو استخدم النموذج أدناه لمراجعة
+            تفاصيل هاتفك وتجهيز رسالة منظمة قبل فتح واتساب بإذنك.
           </p>
         </div>
 
         <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Contact Information Panel */}
           <div className="flex flex-col gap-6 lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0C101A]">
-              <div className="relative h-44 w-full overflow-hidden border-b border-white/10 bg-[#0A0F1A]">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-input)]">
                 {!imageError ? (
                   <img
                     src={MEDIA_ASSETS.flashingStation}
@@ -132,60 +203,80 @@ export function ContactSection({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#101A31] to-[#06080D]">
-                    <span className="text-base font-bold text-white">{CENTER_INFO.brandName}</span>
+                  <div className="flex h-full w-full items-center justify-center bg-[var(--bg-surface)]">
+                    <span className="text-base font-bold text-[var(--text-primary)]">
+                      {CENTER_INFO.brandName}
+                    </span>
                   </div>
                 )}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0C101A] to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent"
                 />
               </div>
 
               <div className="p-6">
-                <h3 className="text-xl font-extrabold text-white">{CENTER_INFO.brandName}</h3>
-                <p className="mt-1 text-sm text-slate-400">لصيانة وبرمجة الهواتف الذكية</p>
+                <h3 className="text-xl font-extrabold text-[var(--text-primary)]">
+                  {CENTER_INFO.brandName}
+                </h3>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  لصيانة وبرمجة الهواتف الذكية
+                </p>
 
-                <dl className="mt-6 divide-y divide-white/10 border-y border-white/10 text-sm">
+                <dl className="mt-6 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] text-sm">
                   <div className="flex items-start justify-between gap-4 py-4">
-                    <dt className="flex items-center gap-2.5 text-slate-400">
-                      <UserCheck className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
+                    <dt className="flex items-center gap-2.5 text-[var(--text-muted)]">
+                      <UserCheck
+                        className="h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
                       <span>المبرمج</span>
                     </dt>
-                    <dd className="font-semibold text-white">{CENTER_INFO.programmer}</dd>
+                    <dd className="font-semibold text-[var(--text-primary)]">
+                      {CENTER_INFO.programmer}
+                    </dd>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-4">
-                    <dt className="flex items-center gap-2.5 text-slate-400">
-                      <Phone className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
+                    <dt className="flex items-center gap-2.5 text-[var(--text-muted)]">
+                      <Phone
+                        className="h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
                       <span>اتصال</span>
                     </dt>
                     <dd className="flex items-center gap-2">
                       <a
                         href={CENTER_INFO.phoneHref}
                         dir="ltr"
-                        className="font-mono tabular-nums font-semibold text-white transition-colors hover:text-[#60A5FA]"
+                        className="font-mono tabular-nums font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--accent-text)]"
                       >
                         {CENTER_INFO.phoneDisplay}
                       </a>
                       <button
                         type="button"
                         onClick={() => handleCopyText(CENTER_INFO.phoneDisplay, 'phone')}
-                        aria-label="نسخ رقم الاتصال"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-300 transition-colors hover:border-[#3B82F6]/50 hover:text-white cursor-pointer"
+                        aria-label="نسخ رقم الاتصال 730161681"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                       >
-                        {copiedTarget === 'phone' ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        {copyFeedback?.target === 'phone' && copyFeedback.status === 'success' ? (
+                          <Check
+                            className="h-4 w-4 text-[var(--status-success)]"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Copy className="h-4 w-4" aria-hidden="true" />
                         )}
                       </button>
                     </dd>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-4">
-                    <dt className="flex items-center gap-2.5 text-slate-400">
-                      <MessageCircle className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
+                    <dt className="flex items-center gap-2.5 text-[var(--text-muted)]">
+                      <MessageCircle
+                        className="h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
                       <span>واتساب</span>
                     </dt>
                     <dd className="flex items-center gap-2">
@@ -194,31 +285,37 @@ export function ContactSection({
                         target="_blank"
                         rel="noopener noreferrer"
                         dir="ltr"
-                        className="font-mono tabular-nums font-semibold text-white transition-colors hover:text-[#60A5FA]"
+                        className="font-mono tabular-nums font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--accent-text)]"
                       >
                         {CENTER_INFO.whatsappDisplay}
                       </a>
                       <button
                         type="button"
                         onClick={() => handleCopyText(CENTER_INFO.whatsappDisplay, 'whatsapp')}
-                        aria-label="نسخ رقم الواتساب"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-300 transition-colors hover:border-[#3B82F6]/50 hover:text-white cursor-pointer"
+                        aria-label="نسخ رقم الواتساب 771941271"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                       >
-                        {copiedTarget === 'whatsapp' ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        {copyFeedback?.target === 'whatsapp' && copyFeedback.status === 'success' ? (
+                          <Check
+                            className="h-4 w-4 text-[var(--status-success)]"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Copy className="h-4 w-4" aria-hidden="true" />
                         )}
                       </button>
                     </dd>
                   </div>
 
                   <div className="flex items-start justify-between gap-4 py-4">
-                    <dt className="flex items-center gap-2.5 text-slate-400 shrink-0">
-                      <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
+                    <dt className="flex items-center gap-2.5 text-[var(--text-muted)] shrink-0">
+                      <MapPin
+                        className="h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
                       <span>الموقع</span>
                     </dt>
-                    <dd className="text-left font-medium leading-relaxed text-white">
+                    <dd className="text-left font-medium leading-relaxed text-[var(--text-primary)]">
                       {CENTER_INFO.location}.
                     </dd>
                   </div>
@@ -230,7 +327,7 @@ export function ContactSection({
                     href={directWhatsAppHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-bold text-[var(--accent-on-primary)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     <span>واتساب مباشر</span>
@@ -238,9 +335,9 @@ export function ContactSection({
 
                   <a
                     href={CENTER_INFO.phoneHref}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-[#3B82F6]/60 hover:bg-white/[0.08] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--btn-secondary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--btn-secondary-hover)] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                   >
-                    <Phone className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
+                    <Phone className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
                     <span>اتصال مباشر</span>
                   </a>
                 </div>
@@ -248,140 +345,197 @@ export function ContactSection({
             </div>
           </div>
 
-          {/* Interactive Service Request Form */}
+          {/* Interactive Validated Service Request Form */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-white/10 bg-[#0C101A] p-6 sm:p-8">
-              {submittedOrder ? (
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+              {preparedOrder ? (
                 <div data-testid="order-confirmation" className="space-y-6">
-                  <div className="flex items-start gap-3.5 border-b border-white/10 pb-6">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/40 text-[#60A5FA]">
-                      <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                  <div className="flex items-start gap-3.5 border-b border-[var(--border-subtle)] pb-5">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: 'var(--status-success-bg)' }}
+                    >
+                      <CheckCircle2
+                        className="h-6 w-6 text-[var(--status-success)]"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div>
-                      <h3 className="text-xl font-extrabold text-white">
-                        تم تجهيز طلب الخدمة بنجاح
+                      <h3 className="text-xl font-extrabold text-[var(--text-primary)]">
+                        مراجعة رسالة الطلب قبل الإرسال عبر واتساب
                       </h3>
-                      <p className="mt-1 text-sm text-slate-300">
-                        رقم المرجع:{' '}
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                        مرجع الرسالة:{' '}
                         <span
                           dir="ltr"
-                          className="font-mono tabular-nums font-semibold text-[#60A5FA]"
+                          className="font-mono tabular-nums font-bold text-[var(--accent-text)]"
                         >
-                          {submittedOrder.referenceId}
+                          {preparedOrder.referenceId}
                         </span>{' '}
-                        · يمكنك إرسال التفاصيل الآن عبر واتساب مباشرة إلى {CENTER_INFO.programmerTitle}.
+                        · لم يتم حفظ بياناتك في خادم أو قاعدة بيانات، ولن يُفتح واتساب إلا بعد
+                        ضغطك على زر التأكيد أدناه.
                       </p>
                     </div>
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                    <div className="rounded-xl border border-white/8 bg-[#080C14] p-4">
-                      <dt className="text-xs text-slate-400">الاسم الكامل</dt>
-                      <dd className="mt-1 font-semibold text-white">
-                        {submittedOrder.customerName}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-white/8 bg-[#080C14] p-4">
-                      <dt className="text-xs text-slate-400">رقم التواصل</dt>
-                      <dd dir="ltr" className="mt-1 text-right font-mono tabular-nums font-semibold text-white">
-                        {submittedOrder.phone}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-white/8 bg-[#080C14] p-4">
-                      <dt className="text-xs text-slate-400">الجهاز والموديل</dt>
-                      <dd className="mt-1 font-semibold text-white">
-                        {submittedOrder.brand} · {submittedOrder.deviceModel}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-white/8 bg-[#080C14] p-4">
-                      <dt className="text-xs text-slate-400">الخدمة المطلوبة</dt>
-                      <dd className="mt-1 font-semibold text-white">
-                        {submittedOrder.serviceTitle}
-                      </dd>
-                    </div>
-                  </dl>
+                  {/* Exact Message Preview */}
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-4">
+                    <p className="text-xs font-bold text-[var(--text-muted)]">
+                      نص الرسالة التي ستُفتح في واتساب:
+                    </p>
+                    <pre
+                      data-testid="whatsapp-message-preview"
+                      className="mt-2 whitespace-pre-wrap font-[var(--font-sans)] text-sm leading-relaxed text-[var(--text-primary)]"
+                    >
+                      {preparedOrder.summaryText}
+                    </pre>
+                  </div>
 
-                  {submittedOrder.notes && (
-                    <div className="rounded-xl border border-white/8 bg-[#080C14] p-4 text-sm">
-                      <p className="text-xs text-slate-400">ملاحظات العطل</p>
-                      <p className="mt-1 leading-relaxed text-slate-200">{submittedOrder.notes}</p>
+                  {whatsappConfirmed && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 rounded-xl border border-[var(--border-accent)] p-3.5 text-sm text-[var(--text-primary)]"
+                      style={{ backgroundColor: 'var(--status-info-bg)' }}
+                    >
+                      <Info
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        تم فتح رابط واتساب بناءً على طلبك. تأكد من إرسال الرسالة داخل تطبيق واتساب
+                        لإتمام التواصل مع {CENTER_INFO.programmerTitle}.
+                      </span>
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {copyFeedback?.target === 'summary' && (
+                    <div
+                      role="status"
+                      className="rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium"
+                      style={{
+                        backgroundColor:
+                          copyFeedback.status === 'success'
+                            ? 'var(--status-success-bg)'
+                            : 'var(--status-error-bg)',
+                        color:
+                          copyFeedback.status === 'success'
+                            ? 'var(--status-success)'
+                            : 'var(--status-error)',
+                      }}
+                    >
+                      {copyFeedback.status === 'success'
+                        ? 'تم نسخ نص الرسالة إلى الحافظة بنجاح.'
+                        : 'تعذّر النسخ التلقائي؛ يمكنك تحديد النص أعلاه ونسخه يدوياً.'}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <a
-                      href={submittedOrder.whatsappUrl}
+                      href={preparedOrder.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+                      onClick={() => setWhatsappConfirmed(true)}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-[var(--accent-on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      <span>إرسال الطلب عبر واتساب</span>
+                      <span>تأكيد وفتح واتساب للإرسال</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
 
                     <button
                       type="button"
-                      onClick={() => handleCopyText(submittedOrder.summaryText, 'summary')}
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] cursor-pointer whitespace-nowrap"
+                      onClick={() => handleCopyText(preparedOrder.summaryText, 'summary')}
+                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--btn-secondary-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--btn-secondary-hover)] cursor-pointer whitespace-nowrap"
                     >
-                      {copiedTarget === 'summary' ? (
-                        <>
-                          <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                          <span>تم نسخ ملخص الطلب</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
-                          <span>نسخ تفاصيل الطلب</span>
-                        </>
-                      )}
+                      <Copy className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                      <span>نسخ نص الرسالة</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={handleNewOrder}
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:text-white cursor-pointer whitespace-nowrap"
+                      onClick={handleEditOrder}
+                      className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                    >
+                      <Edit3 className="h-4 w-4" aria-hidden="true" />
+                      <span>تعديل البيانات</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleResetOrder}
+                      className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      <span>طلب خدمة أخرى</span>
+                      <span>طلب جديد</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate aria-label="نموذج طلب خدمة صيانة أو برمجة">
-                  <div className="border-b border-white/10 pb-5">
-                    <h3 className="text-xl font-extrabold text-white">نموذج طلب الخدمة</h3>
-                    <p className="mt-1 text-sm text-slate-400">
-                      أدخل بيانات هاتفك والخدمة المطلوبة لتجهيز طلبك وإرساله مباشرة إلى المبرمج.
+                  <div className="border-b border-[var(--border-subtle)] pb-5">
+                    <h3 className="text-xl font-extrabold text-[var(--text-primary)]">
+                      نموذج تجهيز طلب الخدمة
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--text-muted)]">
+                      أدخل بيانات هاتفك والخدمة المطلوبة لعرض ملخص الرسالة ومراجعتها قبل إرسالها
+                      عبر واتساب.
                     </p>
                   </div>
+
+                  {/* Honest Privacy & No-Backend Notice */}
+                  <div
+                    className="mt-5 flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]"
+                    style={{ backgroundColor: 'var(--status-info-bg)' }}
+                  >
+                    <Info
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      ملاحظة الخصوصية: لا تتوفر خدمة خلفية لتخزين الطلبات في قاعدة بيانات حالياً،
+                      ولا يتم حفظ بياناتك الشخصية محلياً. يتم تجهيز الرسالة لتراجعها وتؤكد فتح
+                      واتساب بنفسك.
+                    </span>
+                  </div>
+
+                  {Object.keys(errors).length > 0 && (
+                    <div
+                      role="alert"
+                      className="mt-5 flex items-start gap-2.5 rounded-xl border border-[var(--status-error)] p-3.5 text-sm font-medium text-[var(--status-error)]"
+                      style={{ backgroundColor: 'var(--status-error-bg)' }}
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>يرجى استكمال الحقول الموضّحة أدناه بشكل صحيح قبل المتابعة.</span>
+                    </div>
+                  )}
 
                   <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                     {/* Customer Name */}
                     <div>
                       <label
                         htmlFor="order-customer-name"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        الاسم الكامل <span className="text-[#60A5FA]">*</span>
+                        الاسم الكامل <span className="text-[var(--accent-text)]">*</span>
                       </label>
                       <input
                         ref={nameInputRef}
                         id="order-customer-name"
                         name="customerName"
                         type="text"
+                        autoComplete="name"
                         value={formState.customerName}
                         onChange={(e) => handleFieldChange('customerName', e.target.value)}
                         aria-invalid={Boolean(errors.customerName)}
                         aria-describedby={errors.customerName ? 'error-customer-name' : undefined}
                         placeholder="أدخل اسمك الكامل"
-                        className="mt-2 min-h-[44px] w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       />
                       {errors.customerName && (
                         <p
                           id="error-customer-name"
                           role="alert"
-                          className="mt-1.5 text-xs font-medium text-rose-400"
+                          className="mt-1.5 text-xs font-medium text-[var(--status-error)]"
                         >
                           {errors.customerName}
                         </p>
@@ -392,27 +546,28 @@ export function ContactSection({
                     <div>
                       <label
                         htmlFor="order-phone"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        رقم الهاتف أو الواتساب <span className="text-[#60A5FA]">*</span>
+                        رقم الهاتف أو الواتساب <span className="text-[var(--accent-text)]">*</span>
                       </label>
                       <input
                         id="order-phone"
                         name="phone"
                         type="tel"
                         dir="ltr"
+                        autoComplete="tel"
                         value={formState.phone}
                         onChange={(e) => handleFieldChange('phone', e.target.value)}
                         aria-invalid={Boolean(errors.phone)}
                         aria-describedby={errors.phone ? 'error-phone' : undefined}
                         placeholder="771941271"
-                        className="mt-2 min-h-[44px] w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-2.5 text-right font-mono text-sm text-white placeholder:text-slate-500 transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-2.5 text-right font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       />
                       {errors.phone && (
                         <p
                           id="error-phone"
                           role="alert"
-                          className="mt-1.5 text-xs font-medium text-rose-400"
+                          className="mt-1.5 text-xs font-medium text-[var(--status-error)]"
                         >
                           {errors.phone}
                         </p>
@@ -423,9 +578,9 @@ export function ContactSection({
                     <div>
                       <label
                         htmlFor="order-brand"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        الشركة المصنّعة <span className="text-[#60A5FA]">*</span>
+                        الشركة المصنّعة <span className="text-[var(--accent-text)]">*</span>
                       </label>
                       <select
                         id="order-brand"
@@ -434,7 +589,7 @@ export function ContactSection({
                         onChange={(e) => handleFieldChange('brand', e.target.value)}
                         aria-invalid={Boolean(errors.brand)}
                         aria-describedby={errors.brand ? 'error-brand' : undefined}
-                        className="mt-2 min-h-[44px] w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-2.5 text-sm text-white transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-2.5 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       >
                         <option value="">اختر نوع الشركة</option>
                         {SUPPORTED_BRANDS.map((brand) => (
@@ -448,7 +603,7 @@ export function ContactSection({
                         <p
                           id="error-brand"
                           role="alert"
-                          className="mt-1.5 text-xs font-medium text-rose-400"
+                          className="mt-1.5 text-xs font-medium text-[var(--status-error)]"
                         >
                           {errors.brand}
                         </p>
@@ -459,9 +614,9 @@ export function ContactSection({
                     <div>
                       <label
                         htmlFor="order-model"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        موديل الهاتف <span className="text-[#60A5FA]">*</span>
+                        موديل الهاتف <span className="text-[var(--accent-text)]">*</span>
                       </label>
                       <input
                         id="order-model"
@@ -472,13 +627,13 @@ export function ContactSection({
                         aria-invalid={Boolean(errors.deviceModel)}
                         aria-describedby={errors.deviceModel ? 'error-model' : undefined}
                         placeholder="مثال: Galaxy A54 أو Redmi Note 13"
-                        className="mt-2 min-h-[44px] w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       />
                       {errors.deviceModel && (
                         <p
                           id="error-model"
                           role="alert"
-                          className="mt-1.5 text-xs font-medium text-rose-400"
+                          className="mt-1.5 text-xs font-medium text-[var(--status-error)]"
                         >
                           {errors.deviceModel}
                         </p>
@@ -489,9 +644,9 @@ export function ContactSection({
                     <div className="sm:col-span-2">
                       <label
                         htmlFor="order-service"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        الخدمة المطلوبة <span className="text-[#60A5FA]">*</span>
+                        الخدمة المطلوبة <span className="text-[var(--accent-text)]">*</span>
                       </label>
                       <select
                         id="order-service"
@@ -500,7 +655,7 @@ export function ContactSection({
                         onChange={(e) => handleFieldChange('serviceTitle', e.target.value)}
                         aria-invalid={Boolean(errors.serviceTitle)}
                         aria-describedby={errors.serviceTitle ? 'error-service' : undefined}
-                        className="mt-2 min-h-[44px] w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-2.5 text-sm text-white transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-2.5 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       >
                         <option value="">اختر الخدمة المطلوبة</option>
                         {SERVICES.map((service) => (
@@ -513,18 +668,65 @@ export function ContactSection({
                         <p
                           id="error-service"
                           role="alert"
-                          className="mt-1.5 text-xs font-medium text-rose-400"
+                          className="mt-1.5 text-xs font-medium text-[var(--status-error)]"
                         >
                           {errors.serviceTitle}
                         </p>
                       )}
                     </div>
 
+                    {/* Conditional Ownership & Official Recovery Notice for Security / Unlock Services */}
+                    {isSecuritySelected && (
+                      <div className="sm:col-span-2 rounded-xl border border-[var(--border-accent)] bg-[var(--accent-soft-bg)] p-4">
+                        <div className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          <ShieldAlert
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]"
+                            aria-hidden="true"
+                          />
+                          <p>
+                            تنبيه مهم: خدمات الحماية (FRP) وفك قفل الشاشة مقتصرة حصراً على الأجهزة
+                            التي يملكها العميل أو لديه تفويض قانوني بشأنها. كما يُنصح دائماً
+                            بمحاولة استعادة الحسابات المرتبطة عبر القنوات الرسمية للشركات المصنّعة
+                            (Google / Samsung / Xiaomi / Huawei).
+                          </p>
+                        </div>
+
+                        <label className="mt-3 flex items-start gap-2.5 text-sm font-medium text-[var(--text-primary)] cursor-pointer">
+                          <input
+                            id="order-ownership-confirm"
+                            type="checkbox"
+                            checked={formState.ownershipConfirmed}
+                            onChange={(e) =>
+                              handleFieldChange('ownershipConfirmed', e.target.checked)
+                            }
+                            aria-invalid={Boolean(errors.ownershipConfirmed)}
+                            aria-describedby={
+                              errors.ownershipConfirmed ? 'error-ownership' : undefined
+                            }
+                            className="mt-1 h-4 w-4 shrink-0 rounded accent-[var(--accent-primary)]"
+                          />
+                          <span>
+                            أقرّ بأن الهاتف مملوك لي أو لدي تفويض قانوني صريح لطلب هذه الخدمة.
+                          </span>
+                        </label>
+
+                        {errors.ownershipConfirmed && (
+                          <p
+                            id="error-ownership"
+                            role="alert"
+                            className="mt-2 text-xs font-medium text-[var(--status-error)]"
+                          >
+                            {errors.ownershipConfirmed}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {/* Problem Notes */}
                     <div className="sm:col-span-2">
                       <label
                         htmlFor="order-notes"
-                        className="block text-sm font-medium text-slate-200"
+                        className="block text-sm font-semibold text-[var(--text-primary)]"
                       >
                         وصف العطل أو ملاحظات إضافية (اختياري)
                       </label>
@@ -535,21 +737,31 @@ export function ContactSection({
                         value={formState.notes}
                         onChange={(e) => handleFieldChange('notes', e.target.value)}
                         placeholder="اشرح باختصار حالة الهاتف أو المشكلة الحالية..."
-                        className="mt-2 w-full rounded-xl border border-white/12 bg-[#080C14] px-4 py-3 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="mt-2 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
                       />
                     </div>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
-                    <p className="text-xs text-slate-400">
-                      تُعالج جميع طلبات فك القفل والبرمجة وفق الصلاحيات القانونية المعتمدة.
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6">
+                    <p className="text-xs text-[var(--text-muted)]">
+                      سيتم عرض تفاصيل الرسالة كاملة للمراجعة قبل فتح واتساب.
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#2563EB] px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+                      disabled={isSubmitting}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[var(--accent-primary)] px-6 py-3 text-sm font-bold text-[var(--accent-on-primary)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
                     >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>تأكيد طلب الخدمة</span>
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <span>جاري تجهيز الرسالة...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-4 w-4" aria-hidden="true" />
+                          <span>مراجعة وتجهيز الطلب</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </form>

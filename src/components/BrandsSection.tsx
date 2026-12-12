@@ -9,7 +9,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
   switch (brand.id) {
     case 'samsung':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -26,7 +26,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'xiaomi':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <rect
             x="16"
             y="5"
@@ -34,7 +34,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
             height="22"
             rx="6"
             fill="none"
-            stroke="#3B82F6"
+            stroke="var(--accent-text)"
             strokeWidth="1.8"
           />
           <path
@@ -60,7 +60,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'redmi':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -77,7 +77,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'poco':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="23"
@@ -94,10 +94,10 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'huawei':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <path
             d="M24 22C20 18 18 14 20 10C22 13 24 17 25 22M26 22C26 16 26.5 11 28 8C29.5 11 30 16 30 22M31 22C32 17 34 13 36 10C38 14 36 18 32 22"
-            stroke="#3B82F6"
+            stroke="var(--accent-text)"
             strokeWidth="1.5"
             fill="none"
             strokeLinecap="round"
@@ -118,7 +118,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'oppo':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -135,7 +135,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'vivo':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -152,7 +152,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'realme':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -169,8 +169,8 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'motorola':
       return (
-        <svg viewBox="0 0 148 32" className="h-7 w-auto text-white" aria-hidden="true">
-          <circle cx="22" cy="16" r="10" fill="none" stroke="#3B82F6" strokeWidth="1.6" />
+        <svg viewBox="0 0 148 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
+          <circle cx="22" cy="16" r="10" fill="none" stroke="var(--accent-text)" strokeWidth="1.6" />
           <path
             d="M16.5 21L20 11.5L22 16.5L24 11.5L27.5 21"
             fill="none"
@@ -195,7 +195,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'tecno':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -212,7 +212,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'infinix':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -229,7 +229,7 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
       );
     case 'nokia':
       return (
-        <svg viewBox="0 0 140 32" className="h-7 w-auto text-white" aria-hidden="true">
+        <svg viewBox="0 0 140 32" className="h-7 w-auto text-[var(--text-primary)]" aria-hidden="true">
           <text
             x="70"
             y="22"
@@ -245,35 +245,40 @@ function BrandWordmarkSvg({ brand }: { brand: BrandItem }) {
         </svg>
       );
     default:
-      return <span className="text-lg font-bold text-white">{brand.name}</span>;
+      return <span className="text-lg font-bold text-[var(--text-primary)]">{brand.name}</span>;
   }
 }
 
 export function BrandsSection({ selectedBrand, onSelectBrand }: BrandsSectionProps) {
   return (
-    <section id="brands" className="border-b border-white/10 bg-[#06080D] py-20 lg:py-24">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+    <section
+      id="brands"
+      className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-20 lg:py-24"
+    >
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-sm font-medium text-[#60A5FA]">تغطية شاملة للموديلات العالمية</p>
-            <h2 className="mt-2 text-balance text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            <p className="text-sm font-medium text-[var(--accent-text)]">
+              تغطية شاملة للموديلات العالمية
+            </p>
+            <h2 className="mt-2 text-balance text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
               الأجهزة والشركات المدعومة
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-slate-300">
-              ندعم برمجة وصيانة أبرز شركات الهواتف الذكية بأدوات رسمية ومحدثة. اختر نوع جهازك للانتقال
-              مباشرة إلى نموذج طلب الخدمة.
+            <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
+              ندعم برمجة وصيانة أبرز شركات الهواتف الذكية بأدوات رسمية ومحدثة. اختر نوع جهازك
+              للانتقال مباشرة إلى نموذج طلب الخدمة.
             </p>
           </div>
 
-          <p className="text-sm text-slate-400">
-            <span className="font-mono tabular-nums font-semibold text-white">12</span> شركة عالمية
-            مدعومة
+          <p className="text-sm text-[var(--text-muted)]">
+            <span className="font-mono tabular-nums font-bold text-[var(--text-primary)]">12</span>{' '}
+            شركة عالمية مدعومة
           </p>
         </div>
 
         <div
           data-testid="brands-grid"
-          className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          className="mt-10 grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
         >
           {SUPPORTED_BRANDS.map((brand) => {
             const isSelected = selectedBrand === brand.name;
@@ -284,20 +289,20 @@ export function BrandsSection({ selectedBrand, onSelectBrand }: BrandsSectionPro
                 onClick={() => onSelectBrand(brand.name)}
                 aria-label={`اختيار أجهزة ${brand.name} (${brand.arabicLabel}) لطلب الخدمة`}
                 aria-pressed={isSelected}
-                className={`group flex flex-col items-center justify-center rounded-2xl border p-6 text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                className={`group flex flex-col items-center justify-center rounded-2xl border p-5 sm:p-6 text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] ${
                   isSelected
-                    ? 'border-[#3B82F6] bg-[#131C31]'
-                    : 'border-white/10 bg-[#0C101A] hover:border-[#3B82F6]/50 hover:bg-[#101626]'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft-bg)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
                 }`}
               >
                 <div className="flex h-10 items-center justify-center opacity-90 transition-opacity group-hover:opacity-100">
                   <BrandWordmarkSvg brand={brand} />
                 </div>
 
-                <span className="mt-3 text-sm font-semibold text-slate-200">
+                <span className="mt-3 text-sm font-bold text-[var(--text-primary)]">
                   {brand.arabicLabel}
                 </span>
-                <span className="mt-1 text-xs leading-relaxed text-slate-400">
+                <span className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                   {brand.specialty}
                 </span>
               </button>
