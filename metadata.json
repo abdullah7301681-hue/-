@@ -1,0 +1,6 @@
+{
+  "name": "مركز الشرق لصيانة وبرمجة الهواتف الذكية",
+  "description": "مركز الشرق لصيانة وبرمجة الهواتف الذكية في الحديدة – باجل بإشراف المبرمج عبدالله الشرقي. حلول تقنية متطورة في برمجة Android، خدمات FRP، تفليش السوفت وير، معالجة Bootloop، وصيانة مختلف الموديلات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
